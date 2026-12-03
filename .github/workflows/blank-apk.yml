@@ -1,40 +1,12 @@
-name: Build Android APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Find project and build APK
+- name: Find project and build APK
         run: |
-          PROJECT_DIR=$(dirname "$(find . -name settings.gradle.kts -not -path '*/.gradle/*' -print -quit)")
-          if [ "$PROJECT_DIR" = "." ] && [ ! -f settings.gradle.kts ]; then
+          PROJECT_DIR=$(find . -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -not -path "*/.gradle/*" -printf '%h\n' | head -n 1)
+
+          if [ -z "$PROJECT_DIR" ]; then
             echo "Gradle project not found"
+            find . -maxdepth 4 -type f
             exit 1
           fi
+
           echo "Project found: $PROJECT_DIR"
           gradle -p "$PROJECT_DIR" assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: MasareefSitti-APK
-          path: '**/app/build/outputs/apk/debug/app-debug.apk'
